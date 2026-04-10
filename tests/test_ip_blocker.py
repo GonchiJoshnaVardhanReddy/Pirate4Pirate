@@ -27,6 +27,10 @@ class TestIPBlocker(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_block_command("8.8.8.8", platform_name="Darwin")
 
+    def test_build_block_command_rejects_invalid_ip(self):
+        with self.assertRaises(ValueError):
+            build_block_command("1.2.3.4; whoami", platform_name="Linux")
+
     @patch("scripts.ip_blocker.platform.system", return_value="Windows")
     @patch("scripts.ip_blocker.subprocess.run")
     def test_block_ip_dry_run_returns_command_without_execution(self, mock_run, _mock_platform):
@@ -40,7 +44,7 @@ class TestIPBlocker(unittest.TestCase):
     @patch("scripts.ip_blocker.platform.system", return_value="Linux")
     @patch("scripts.ip_blocker.subprocess.run")
     def test_block_ip_executes_command_when_not_dry_run(self, mock_run, _mock_platform):
-        expected_command = "iptables -A INPUT -s 1.2.3.4 -j DROP"
+        expected_command = ["iptables", "-A", "INPUT", "-s", "1.2.3.4", "-j", "DROP"]
         completed = subprocess.CompletedProcess(args=expected_command, returncode=0)
         mock_run.return_value = completed
 
@@ -50,7 +54,6 @@ class TestIPBlocker(unittest.TestCase):
         mock_run.assert_called_once_with(
             expected_command,
             check=True,
-            shell=True,
             capture_output=True,
             text=True,
         )

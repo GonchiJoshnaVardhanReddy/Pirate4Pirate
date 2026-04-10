@@ -22,7 +22,16 @@ class LocalAPIRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found"})
             return
 
-        content_length = int(self.headers.get("Content-Length", "0"))
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self._send_json(400, {"error": "Invalid Content-Length"})
+            return
+
+        if content_length < 0:
+            self._send_json(400, {"error": "Invalid Content-Length"})
+            return
+
         raw_body = self.rfile.read(content_length)
 
         try:

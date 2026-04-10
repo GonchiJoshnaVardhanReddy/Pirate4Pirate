@@ -58,6 +58,18 @@ class TestLocalAPIRequestHandler(unittest.TestCase):
                 time.sleep(0.05)
         raise RuntimeError("Local API test server did not start in time")
 
+    def _post_raw(self, raw_request):
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as connection:
+            connection.sendall(raw_request)
+            connection.shutdown(socket.SHUT_WR)
+            chunks = []
+            while True:
+                chunk = connection.recv(4096)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+        return b"".join(chunks).decode("utf-8", errors="replace")
+
     def test_post_analyze_returns_json_response(self):
         payload = json.dumps({"log": "SQL injection attempt detected from IP 192.168.1.10"})
         response, response_body = self._post("/analyze", payload.encode("utf-8"))
@@ -74,6 +86,23 @@ class TestLocalAPIRequestHandler(unittest.TestCase):
     def test_post_invalid_json_returns_bad_request(self):
         response, _ = self._post("/analyze", b"{invalid-json")
         self.assertEqual(response.status, 400)
+
+    def test_post_non_numeric_content_length_returns_bad_request(self):
+        raw_request = (
+            f"POST /analyze HTTP/1.1\r\n"
+            f"Host: 127.0.0.1:{self.port}\r\n"
+            "Content-Type: application/json\r\n"
+            "Content-Length: abc\r\n"
+            "Connection: close\r\n"
+            "\r\n"
+            "{}"
+        ).encode("utf-8")
+
+        raw_response = self._post_raw(raw_request)
+        status_line, body = raw_response.split("\r\n\r\n", maxsplit=1)
+
+        self.assertIn("400 Bad Request", status_line)
+        self.assertEqual(json.loads(body), {"error": "Invalid Content-Length"})
 
 
 if __name__ == "__main__":
