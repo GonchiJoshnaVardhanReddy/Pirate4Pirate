@@ -42,20 +42,27 @@ def _normalize_entry(entry: dict) -> dict:
 
 
 @lru_cache(maxsize=1)
+def _load_knowledge_entries_cached() -> tuple[dict, ...]:
+    with KNOWLEDGE_PATH.open("r", encoding="utf-8") as knowledge_file:
+        data = json.load(knowledge_file)
+
+    if not isinstance(data, list):
+        raise ValueError("Knowledge data must be a list.")
+
+    if not all(isinstance(entry, dict) for entry in data):
+        raise ValueError("Knowledge list entries must be dictionaries.")
+
+    return tuple(data)
+
+
 def _load_knowledge_entries() -> tuple[dict, ...] | None:
     try:
-        with KNOWLEDGE_PATH.open("r", encoding="utf-8") as knowledge_file:
-            data = json.load(knowledge_file)
+        return _load_knowledge_entries_cached()
     except (FileNotFoundError, OSError, json.JSONDecodeError, TypeError, ValueError):
         return None
 
-    if not isinstance(data, list):
-        return None
 
-    if not all(isinstance(entry, dict) for entry in data):
-        return None
-
-    return tuple(data)
+_load_knowledge_entries.cache_clear = _load_knowledge_entries_cached.cache_clear
 
 
 def retrieve_attack_info(log_text: str) -> dict:

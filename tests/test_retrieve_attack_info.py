@@ -49,6 +49,29 @@ class TestRetrieveAttackInfo(unittest.TestCase):
             result = retrieve_attack_info("sql")
         self.assertIn("No exact knowledge entry", result["scenario_description"])
 
+    def test_retrieve_attack_info_recovers_after_initial_load_failure(self):
+        decode_error = json.JSONDecodeError("bad json", doc="", pos=0)
+        knowledge_entries = [
+            {
+                "title": "SQL injection",
+                "attack_type": "web attack",
+                "scenario_description": "A SQL attack scenario",
+                "solution": "Apply parameterized queries",
+                "impact": "Sensitive data exposure",
+                "detection_method": "WAF and DB logs",
+            }
+        ]
+        with patch(
+            "rag_engine.retrieve_attack_info.json.load",
+            side_effect=[decode_error, knowledge_entries],
+        ) as mock_load:
+            first = retrieve_attack_info("sql attack seen in logs")
+            second = retrieve_attack_info("sql attack seen in logs")
+
+        self.assertIn("No exact knowledge entry", first["scenario_description"])
+        self.assertEqual(second["scenario_description"], "A SQL attack scenario")
+        self.assertEqual(mock_load.call_count, 2)
+
     def test_retrieve_attack_info_loads_knowledge_once_with_cache(self):
         knowledge_entries = [
             {
