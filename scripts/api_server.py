@@ -56,3 +56,7 @@ def run_server(host="127.0.0.1", port=8000):
         server.serve_forever()
     finally:
         server.server_close()
+
+
+if __name__ == "__main__":
+    run_server()

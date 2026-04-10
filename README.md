@@ -1,14 +1,30 @@
-# RAG System
+# Offline Tree-RAG Cybersecurity Assistant
 
-This repository contains the RAG pipeline code and metadata files for the cybersecurity assistant.
+This project is an **offline, deterministic tree-RAG pipeline** for security log analysis.
+It uses local keyword routing + local JSON knowledge lookup only.
 
-## Included in Git
-- Python source code
-- JSON metadata and knowledge files
+**No cloud APIs, no embeddings service, and no vector database are required.**
 
-## Kept local (not committed)
-Large CSV datasets under:
-- `Dataset/*.csv`
-- `datasets/**/*.csv`
+## Run the main demo
+```bash
+python main.py
+```
 
-These files are intentionally excluded to keep the repository push-safe on GitHub.
+## Run tests (unittest discover)
+```bash
+python -m unittest discover -v
+```
+
+## Run the local API script
+```bash
+python -m scripts.api_server
+```
+Default endpoint:
+- `POST http://127.0.0.1:8000/analyze`
+- JSON body: `{"log": "SQL injection attempt detected"}`
+
+## Run the offline chatbot script
+```bash
+python -m scripts.chatbot_interface
+```
+Type `exit` or `quit` to stop.
