@@ -1,0 +1,41 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    command: ["serve"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - ollama
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_URL: http://ollama:11434
+      MODEL_NAME: mistral:7b-instruct
+      DB_PATH: /app/data/surakshaai.db
+      NGINX_LOG_PATH: /app/data/logs/nginx_access.log
+      AUTH_LOG_PATH: /app/data/logs/auth.log
+      APP_LOG_PATH: /app/data/logs/application.log
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      FIREWALL_ENABLED: "false"
+      ADMIN_API_KEYS: suraksha-dev-admin-key
+      AUTH_ADMIN_USERNAME: admin
+      AUTH_ADMIN_PASSWORD: admin123!
+      JWT_SECRET: suraksha-change-me-please-use-32chars
+    volumes:
+      - backend-data:/app/data
+    command: >
+      sh -c "python -m alembic upgrade head &&
+             python scripts/seed_demo_data.py &&
+             python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  ollama-data:
+  backend-data:

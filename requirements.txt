@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic
+SQLAlchemy
+alembic
+websockets
+python-dotenv
+httpx
+PyJWT
