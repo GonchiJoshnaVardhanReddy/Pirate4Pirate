@@ -1,5 +1,6 @@
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 KNOWLEDGE_PATH = Path(__file__).resolve().parents[1] / "datasets" / "knowledge" / "attack_knowledge.json"
@@ -40,18 +41,35 @@ def _normalize_entry(entry: dict) -> dict:
     return normalized
 
 
+@lru_cache(maxsize=1)
+def _load_knowledge_entries() -> tuple[dict, ...] | None:
+    try:
+        with KNOWLEDGE_PATH.open("r", encoding="utf-8") as knowledge_file:
+            data = json.load(knowledge_file)
+    except (FileNotFoundError, OSError, json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+    if not isinstance(data, list):
+        return None
+
+    if not all(isinstance(entry, dict) for entry in data):
+        return None
+
+    return tuple(data)
+
+
 def retrieve_attack_info(log_text: str) -> dict:
     keyword = _detect_keyword(log_text)
     if not keyword:
         return dict(FALLBACK_RESPONSE)
 
-    try:
-        with KNOWLEDGE_PATH.open("r", encoding="utf-8") as knowledge_file:
-            data = json.load(knowledge_file)
-    except (FileNotFoundError, OSError, json.JSONDecodeError, TypeError, ValueError):
+    data = _load_knowledge_entries()
+    if data is None:
         return dict(FALLBACK_RESPONSE)
 
     for entry in data:
+        if not isinstance(entry, dict):
+            return dict(FALLBACK_RESPONSE)
         title = str(entry.get("title", "")).lower()
         attack_type = str(entry.get("attack_type", "")).lower()
         if keyword in title or keyword in attack_type:
