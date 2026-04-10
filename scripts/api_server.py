@@ -1,7 +1,13 @@
 import json
+import sys
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from main import analyze_log
+try:
+    from main import analyze_log
+except ModuleNotFoundError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from main import analyze_log
 
 
 def analyze_payload(payload):
@@ -17,8 +23,17 @@ class LocalAPIRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(response)
 
+    def _discard_request_body(self):
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            return
+        if content_length > 0:
+            self.rfile.read(content_length)
+
     def do_POST(self):
         if self.path != "/analyze":
+            self._discard_request_body()
             self._send_json(404, {"error": "Not found"})
             return
 
@@ -35,7 +50,13 @@ class LocalAPIRequestHandler(BaseHTTPRequestHandler):
         raw_body = self.rfile.read(content_length)
 
         try:
-            payload = json.loads(raw_body.decode("utf-8"))
+            decoded_body = raw_body.decode("utf-8")
+        except UnicodeDecodeError:
+            self._send_json(400, {"error": "Request body must be UTF-8 encoded"})
+            return
+
+        try:
+            payload = json.loads(decoded_body)
             result = analyze_payload(payload)
         except json.JSONDecodeError:
             self._send_json(400, {"error": "Invalid JSON"})

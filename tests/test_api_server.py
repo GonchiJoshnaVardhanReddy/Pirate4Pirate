@@ -87,6 +87,13 @@ class TestLocalAPIRequestHandler(unittest.TestCase):
         response, _ = self._post("/analyze", b"{invalid-json")
         self.assertEqual(response.status, 400)
 
+    def test_post_non_utf8_body_returns_bad_request(self):
+        response, response_body = self._post("/analyze", b"\xff\xfe")
+        self.assertEqual(response.status, 400)
+        self.assertEqual(
+            json.loads(response_body), {"error": "Request body must be UTF-8 encoded"}
+        )
+
     def test_post_non_numeric_content_length_returns_bad_request(self):
         raw_request = (
             f"POST /analyze HTTP/1.1\r\n"

@@ -1,6 +1,12 @@
 import time
+import sys
+from pathlib import Path
 
-from main import analyze_log
+try:
+    from main import analyze_log
+except ModuleNotFoundError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from main import analyze_log
 
 
 def analyze_log_event(log_line):
