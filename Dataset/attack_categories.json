@@ -1,0 +1,29 @@
+{
+  "DoS Hulk": {
+    "type": "network_attack",
+    "severity": "high",
+    "explanation": "An attacker flooded your server with requests to make it unavailable.",
+    "fix": "Enable rate limiting and firewall filtering."
+  },
+
+  "DoS Slowloris": {
+    "type": "network_attack",
+    "severity": "high",
+    "explanation": "Someone tried to keep many connections open to slow down your server.",
+    "fix": "Limit connection timeout duration."
+  },
+
+  "Web Attack SQL Injection": {
+    "type": "web_attack",
+    "severity": "critical",
+    "explanation": "Someone tried to manipulate your website database using malicious input.",
+    "fix": "Use parameterized queries and validate input."
+  },
+
+  "Web Attack XSS": {
+    "type": "web_attack",
+    "severity": "medium",
+    "explanation": "Someone attempted to inject harmful scripts into your website.",
+    "fix": "Escape HTML output and sanitize user inputs."
+  }
+}

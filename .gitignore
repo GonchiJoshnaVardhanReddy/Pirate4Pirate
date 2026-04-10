@@ -1,0 +1,11 @@
+# Large local datasets (kept locally, not committed)
+Dataset/*.csv
+datasets/**/*.csv
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Frontend build/deps
+frontend/node_modules/
+frontend/.next/
