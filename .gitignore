@@ -1,0 +1,7 @@
+# Large local datasets (kept locally, not committed)
+Dataset/*.csv
+datasets/**/*.csv
+
+# Python cache
+__pycache__/
+*.pyc
