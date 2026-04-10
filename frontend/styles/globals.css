@@ -1,0 +1,205 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Oxanium:wght@500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-shell: #0b1220;
+  --bg-panel: #111a2b;
+  --bg-card: #162134;
+  --bg-card-soft: #1a2740;
+  --line-soft: rgba(149, 188, 255, 0.22);
+  --line-accent: rgba(126, 244, 255, 0.38);
+  --text-main: #f3f7ff;
+  --text-soft: #a6b2c8;
+  --accent: #b8ff6c;
+  --accent-cyan: #7ef4ff;
+  --danger: #ff5f78;
+  --shell-glow-a: rgba(126, 244, 255, 0.09);
+  --shell-glow-b: rgba(184, 255, 108, 0.08);
+  --panel-dot: rgba(168, 190, 227, 0.14);
+  --panel-grad-top: rgba(16, 25, 41, 0.95);
+  --panel-grad-bottom: rgba(14, 21, 36, 0.93);
+}
+
+html.theme-dark {
+  --bg-shell: #02050b;
+  --bg-panel: #080c16;
+  --bg-card: #101624;
+  --bg-card-soft: #151e30;
+  --line-soft: rgba(149, 188, 255, 0.16);
+  --text-main: #f3f7ff;
+  --text-soft: #9ca8be;
+  --shell-glow-a: rgba(126, 244, 255, 0.12);
+  --shell-glow-b: rgba(184, 255, 108, 0.11);
+  --panel-dot: rgba(174, 193, 227, 0.16);
+  --panel-grad-top: rgba(5, 9, 17, 0.95);
+  --panel-grad-bottom: rgba(9, 13, 22, 0.92);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#__next {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  color: var(--text-main);
+  background: var(--bg-shell);
+  overflow-x: hidden;
+}
+
+.display-font {
+  font-family: "Oxanium", "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+.panel-dot-grid {
+  background-image:
+    radial-gradient(var(--panel-dot) 0.65px, transparent 0.65px),
+    linear-gradient(180deg, var(--panel-grad-top), var(--panel-grad-bottom));
+  background-size:
+    14px 14px,
+    100% 100%;
+  background-position:
+    0 0,
+    0 0;
+  animation: gridShift 22s linear infinite;
+}
+
+.glass-card {
+  border: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-card) 94%, transparent) 0%, color-mix(in srgb, var(--bg-card-soft) 95%, transparent) 100%);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-main) 8%, transparent),
+    0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+.text-muted {
+  color: var(--text-soft);
+}
+
+.cyber-shell {
+  background:
+    radial-gradient(70% 90% at 90% 8%, var(--shell-glow-a), transparent 52%),
+    radial-gradient(50% 60% at 12% 16%, var(--shell-glow-b), transparent 55%),
+    linear-gradient(180deg, var(--bg-shell) 0%, color-mix(in srgb, var(--bg-shell) 88%, #0b1020 12%) 100%);
+}
+
+.cyber-frame {
+  border: 1px solid rgba(126, 244, 255, 0.2);
+  box-shadow:
+    0 0 0 1px rgba(184, 255, 108, 0.08),
+    0 35px 100px rgba(0, 0, 0, 0.5);
+}
+
+.scanlines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 2px,
+    transparent 5px
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.45;
+  animation: scanMove 8s linear infinite;
+}
+
+.status-wave {
+  position: relative;
+  overflow: hidden;
+}
+
+.status-wave::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(from 180deg, transparent 0deg, rgba(126, 244, 255, 0.12), transparent 360deg);
+  animation: spin 7s linear infinite;
+}
+
+.cyber-border {
+  border: 1px solid rgba(126, 244, 255, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(184, 255, 108, 0.08);
+}
+
+.hud-label {
+  color: #7ef4ff;
+  font-family: "Oxanium", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pulse-dot {
+  position: relative;
+}
+
+.pulse-dot::before {
+  content: "";
+  position: absolute;
+  left: -0.55rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: #b8ff6c;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 rgba(184, 255, 108, 0.65);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes scanMove {
+  from {
+    transform: translateY(-15%);
+  }
+  to {
+    transform: translateY(15%);
+  }
+}
+
+@keyframes gridShift {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      14px 14px,
+      0 0;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(184, 255, 108, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(184, 255, 108, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 255, 108, 0);
+  }
+}
