@@ -16,6 +16,19 @@ KEYWORD_PATTERNS = (
     ("botnet", re.compile(r"\bbotnet\b")),
     ("heartbleed", re.compile(r"\bheartbleed\b")),
 )
+TITLE_PATTERNS = (
+    (
+        "SSH brute force attack",
+        re.compile(
+            r"\bssh brute\b|\bbrute ssh\b|\bssh login attempts?\b|"
+            r"\bbrute(?:\s+\w+){0,5}\s+ssh\b|\bssh(?:\s+\w+){0,5}\s+brute\b"
+        ),
+    ),
+    (
+        "Port scan",
+        re.compile(r"\bportscan\b|\bport\s+scan\b|\bscan\s+detected\b"),
+    ),
+)
 NORMALIZED_KEYS = ("scenario_description", "solution", "impact", "detection_method")
 FALLBACK_RESPONSE = {
     "scenario_description": "No exact knowledge entry found for this log yet.",
@@ -30,6 +43,14 @@ def _detect_keyword(log_text: str) -> str | None:
     for keyword, pattern in KEYWORD_PATTERNS:
         if pattern.search(text):
             return keyword
+    return None
+
+
+def _detect_title(log_text: str) -> str | None:
+    text = str(log_text or "").lower()
+    for title, pattern in TITLE_PATTERNS:
+        if pattern.search(text):
+            return title
     return None
 
 
@@ -65,13 +86,38 @@ def _load_knowledge_entries() -> tuple[dict, ...] | None:
 _load_knowledge_entries.cache_clear = _load_knowledge_entries_cached.cache_clear
 
 
+def _lookup_knowledge_by_title(data: tuple[dict, ...], title_to_find: str) -> dict | None:
+    for entry in reversed(data):
+        if not isinstance(entry, dict):
+            return None
+        title = str(entry.get("title", "")).strip().lower()
+        if title == title_to_find.lower():
+            return _normalize_entry(entry)
+    return None
+
+
 def retrieve_attack_info(log_text: str) -> dict:
+    text = str(log_text or "").lower()
+    mapped_title = _detect_title(log_text)
     keyword = _detect_keyword(log_text)
-    if not keyword:
+    if not mapped_title and not keyword:
         return dict(FALLBACK_RESPONSE)
 
     data = _load_knowledge_entries()
     if data is None:
+        return dict(FALLBACK_RESPONSE)
+
+    if "ssh" in text and ("login failures" in text or "brute" in text):
+        direct_match = _lookup_knowledge_by_title(data, "SSH brute force attack")
+        if direct_match is not None:
+            return direct_match
+
+    if mapped_title:
+        mapped_match = _lookup_knowledge_by_title(data, mapped_title)
+        if mapped_match is not None:
+            return mapped_match
+
+    if not keyword:
         return dict(FALLBACK_RESPONSE)
 
     for entry in data:

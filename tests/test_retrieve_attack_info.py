@@ -100,6 +100,98 @@ class TestRetrieveAttackInfo(unittest.TestCase):
             result = retrieve_attack_info("sql")
         self.assertIn("No exact knowledge entry", result["scenario_description"])
 
+    def test_retrieve_attack_info_maps_ssh_bruteforce_to_specific_title(self):
+        knowledge_entries = [
+            {
+                "title": "SSH banner grabbing",
+                "attack_type": "ssh recon",
+                "scenario_description": "Generic SSH banner information.",
+                "solution": "Generic SSH hardening.",
+                "impact": "Recon signal only.",
+                "detection_method": "Observe service probes.",
+            },
+            {
+                "title": "SSH brute force attack",
+                "attack_type": "credential attack",
+                "scenario_description": "Repeated SSH password attempts detected.",
+                "solution": "Disable password auth and enable MFA.",
+                "impact": "Potential unauthorized server access.",
+                "detection_method": "Repeated failed SSH logins.",
+            },
+        ]
+        with patch("rag_engine.retrieve_attack_info.json.load", return_value=knowledge_entries):
+            result = retrieve_attack_info("Multiple brute login attempts over SSH from 10.10.2.41")
+        self.assertEqual(result["scenario_description"], "Repeated SSH password attempts detected.")
+
+    def test_retrieve_attack_info_maps_portscan_to_port_scan_title(self):
+        knowledge_entries = [
+            {
+                "title": "Port scan",
+                "attack_type": "network reconnaissance",
+                "scenario_description": "Attacker scans multiple ports for exposed services.",
+                "solution": "Close ports and tighten firewall policy.",
+                "impact": "Service exposure for follow-on exploitation.",
+                "detection_method": "Burst of probes across sequential ports from one IP.",
+            }
+        ]
+        with patch("rag_engine.retrieve_attack_info.json.load", return_value=knowledge_entries):
+            result = retrieve_attack_info("portscan detected against internal subnet")
+        self.assertEqual(result["scenario_description"], "Attacker scans multiple ports for exposed services.")
+
+    def test_retrieve_attack_info_phrase_aliases_map_to_expected_titles(self):
+        knowledge_entries = [
+            {
+                "title": "SSH brute force attack",
+                "scenario_description": "SSH brute force matched",
+                "solution": "SSH brute force solution",
+                "impact": "SSH brute force impact",
+                "detection_method": "SSH brute force detection",
+            },
+            {
+                "title": "Port scan",
+                "scenario_description": "Port scan matched",
+                "solution": "Port scan solution",
+                "impact": "Port scan impact",
+                "detection_method": "Port scan detection",
+            },
+        ]
+        ssh_aliases = ("ssh brute", "brute ssh", "ssh login attempts")
+        port_aliases = ("portscan", "port scan", "scan detected")
+
+        with patch("rag_engine.retrieve_attack_info.json.load", return_value=knowledge_entries):
+            for phrase in ssh_aliases:
+                with self.subTest(phrase=phrase):
+                    result = retrieve_attack_info(f"Observed pattern: {phrase}")
+                    self.assertEqual(result["scenario_description"], "SSH brute force matched")
+
+            for phrase in port_aliases:
+                with self.subTest(phrase=phrase):
+                    result = retrieve_attack_info(f"Observed pattern: {phrase}")
+                    self.assertEqual(result["scenario_description"], "Port scan matched")
+
+    def test_retrieve_attack_info_maps_ssh_login_failures_to_bruteforce_title(self):
+        knowledge_entries = [
+            {
+                "title": "SSH banner grabbing",
+                "attack_type": "ssh recon",
+                "scenario_description": "SSH banner exposure details.",
+                "solution": "Restrict version disclosure.",
+                "impact": "Recon signal.",
+                "detection_method": "Service probe telemetry.",
+            },
+            {
+                "title": "SSH brute force attack",
+                "attack_type": "credential attack",
+                "scenario_description": "Password guessing against SSH credentials.",
+                "solution": "Use keys, fail2ban, and MFA.",
+                "impact": "Account compromise risk.",
+                "detection_method": "Repeated SSH login failures.",
+            },
+        ]
+        with patch("rag_engine.retrieve_attack_info.json.load", return_value=knowledge_entries):
+            result = retrieve_attack_info("Multiple SSH login failures from 10.10.2.41")
+        self.assertEqual(result["scenario_description"], "Password guessing against SSH credentials.")
+
 
 if __name__ == "__main__":
     unittest.main()

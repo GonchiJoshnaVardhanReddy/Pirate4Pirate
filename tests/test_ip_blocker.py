@@ -2,7 +2,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from scripts.ip_blocker import block_ip, build_block_command
+from scripts.ip_blocker import block_ip, build_block_command, unblock_ip
 
 
 class TestIPBlocker(unittest.TestCase):
@@ -49,6 +49,30 @@ class TestIPBlocker(unittest.TestCase):
         mock_run.return_value = completed
 
         result = block_ip("1.2.3.4", dry_run=False)
+
+        self.assertIs(result, completed)
+        mock_run.assert_called_once_with(
+            expected_command,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+    @patch("scripts.ip_blocker.platform.system", return_value="Linux")
+    @patch("scripts.ip_blocker.subprocess.run")
+    def test_unblock_ip_dry_run_returns_command_without_execution(self, mock_run, _mock_platform):
+        command = unblock_ip("192.168.1.1", dry_run=True)
+        self.assertEqual(command, "iptables -D INPUT -s 192.168.1.1 -j DROP")
+        mock_run.assert_not_called()
+
+    @patch("scripts.ip_blocker.platform.system", return_value="Linux")
+    @patch("scripts.ip_blocker.subprocess.run")
+    def test_unblock_ip_executes_command_when_not_dry_run(self, mock_run, _mock_platform):
+        expected_command = ["iptables", "-D", "INPUT", "-s", "1.2.3.4", "-j", "DROP"]
+        completed = subprocess.CompletedProcess(args=expected_command, returncode=0)
+        mock_run.return_value = completed
+
+        result = unblock_ip("1.2.3.4", dry_run=False)
 
         self.assertIs(result, completed)
         mock_run.assert_called_once_with(

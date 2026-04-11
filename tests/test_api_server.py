@@ -7,7 +7,7 @@ import unittest
 from http.server import HTTPServer
 from unittest.mock import patch
 
-from scripts.api_server import LocalAPIRequestHandler, analyze_payload
+from scripts.api_server import LocalAPIRequestHandler, alerts, analyze_payload
 
 
 class TestAPIServerHelpers(unittest.TestCase):
@@ -25,6 +25,7 @@ class TestAPIServerHelpers(unittest.TestCase):
 
 class TestLocalAPIRequestHandler(unittest.TestCase):
     def setUp(self):
+        alerts.clear()
         self.server = HTTPServer(("127.0.0.1", 0), LocalAPIRequestHandler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -57,6 +58,24 @@ class TestLocalAPIRequestHandler(unittest.TestCase):
             except OSError:
                 time.sleep(0.05)
         raise RuntimeError("Local API test server did not start in time")
+
+    def _get(self, path):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("GET", path)
+        response = connection.getresponse()
+        response_body = response.read().decode("utf-8")
+        connection.close()
+        return response, response_body
+
+    def _options(self, path, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("OPTIONS", path, headers=headers or {})
+        response = connection.getresponse()
+        response_body = response.read().decode("utf-8", errors="replace")
+        response_headers = dict(response.getheaders())
+        status = response.status
+        connection.close()
+        return status, response_headers, response_body
 
     def _post_raw(self, raw_request):
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as connection:
@@ -110,6 +129,120 @@ class TestLocalAPIRequestHandler(unittest.TestCase):
 
         self.assertIn("400 Bad Request", status_line)
         self.assertEqual(json.loads(body), {"error": "Invalid Content-Length"})
+
+    def test_post_alerts_and_get_alerts_round_trip(self):
+        alert = {
+            "title": "Security Incident Detected",
+            "description": "Repeated SSH login failures detected.",
+            "severity": "HIGH",
+            "category": "authentication",
+            "source_ip": "10.10.2.41",
+            "blocked": True,
+            "recommended_action": "Use fail2ban and SSH key auth",
+            "timestamp": "2026-04-10T18:39:00Z",
+        }
+        post_response, post_body = self._post("/alerts", json.dumps(alert).encode("utf-8"))
+        self.assertEqual(post_response.status, 200)
+        self.assertEqual(json.loads(post_body), {"status": "received"})
+
+        get_response, get_body = self._get("/alerts")
+        self.assertEqual(get_response.status, 200)
+        parsed = json.loads(get_body)
+        self.assertEqual(parsed, [alert])
+
+    def test_get_api_alerts_alias_returns_same_alert_list(self):
+        alert = {
+            "title": "Security Incident Detected",
+            "description": "Portscan activity detected.",
+            "severity": "MEDIUM",
+            "category": "network_attacks",
+            "source_ip": "10.10.2.99",
+            "blocked": False,
+            "recommended_action": "Restrict exposed ports and review firewall rules",
+            "timestamp": "2026-04-10T23:08:50Z",
+        }
+        post_response, _ = self._post("/alerts", json.dumps(alert).encode("utf-8"))
+        self.assertEqual(post_response.status, 200)
+
+        direct_response, direct_body = self._get("/alerts")
+        alias_response, alias_body = self._get("/api/alerts")
+
+        self.assertEqual(direct_response.status, 200)
+        self.assertEqual(alias_response.status, 200)
+        self.assertEqual(json.loads(alias_body), json.loads(direct_body))
+
+    def test_get_api_alerts_supports_limit_and_offset(self):
+        alerts_payload = [
+            {
+                "title": "A1",
+                "description": "d1",
+                "severity": "LOW",
+                "category": "unknown",
+                "source_ip": "10.0.0.1",
+                "blocked": False,
+                "recommended_action": "monitor",
+                "timestamp": "2026-04-10T23:08:50Z",
+            },
+            {
+                "title": "A2",
+                "description": "d2",
+                "severity": "MEDIUM",
+                "category": "network_attacks",
+                "source_ip": "10.0.0.2",
+                "blocked": False,
+                "recommended_action": "review firewall",
+                "timestamp": "2026-04-10T23:08:51Z",
+            },
+            {
+                "title": "A3",
+                "description": "d3",
+                "severity": "HIGH",
+                "category": "authentication",
+                "source_ip": "10.0.0.3",
+                "blocked": True,
+                "recommended_action": "rotate credentials",
+                "timestamp": "2026-04-10T23:08:52Z",
+            },
+        ]
+        for item in alerts_payload:
+            post_response, _ = self._post("/alerts", json.dumps(item).encode("utf-8"))
+            self.assertEqual(post_response.status, 200)
+
+        response, body = self._get("/api/alerts?limit=2&offset=1")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(body), alerts_payload[1:3])
+
+    def test_get_api_alerts_invalid_pagination_falls_back_to_full_list(self):
+        alert = {
+            "title": "A1",
+            "description": "d1",
+            "severity": "LOW",
+            "category": "unknown",
+            "source_ip": "10.0.0.1",
+            "blocked": False,
+            "recommended_action": "monitor",
+            "timestamp": "2026-04-10T23:08:50Z",
+        }
+        post_response, _ = self._post("/alerts", json.dumps(alert).encode("utf-8"))
+        self.assertEqual(post_response.status, 200)
+
+        response, body = self._get("/api/alerts?limit=abc&offset=xyz")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(body), [alert])
+
+    def test_options_preflight_for_api_alerts_returns_cors_headers(self):
+        status, headers, _body = self._options(
+            "/api/alerts?limit=200&offset=0",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "x-api-key,content-type",
+            },
+        )
+        self.assertEqual(status, 204)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "http://localhost:3000")
+        self.assertIn("GET", headers.get("Access-Control-Allow-Methods", ""))
+        self.assertIn("X-API-Key", headers.get("Access-Control-Allow-Headers", ""))
 
 
 if __name__ == "__main__":
