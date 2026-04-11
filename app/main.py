@@ -11,7 +11,7 @@ from app.utils.config import settings
 
 
 app = FastAPI(
-    title="SurakshaAI Backend",
+    title="R.O.B.I.N Backend",
     description="Offline-capable cybersecurity backend APIs",
     version="0.1.0",
 )

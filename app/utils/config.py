@@ -139,11 +139,11 @@ def load_settings() -> Settings:
             provider=os.getenv("FIREWALL_PROVIDER", "windows"),
             block_command_template=os.getenv(
                 "FIREWALL_BLOCK_CMD",
-                'netsh advfirewall firewall add rule name="SurakshaAI-Block-{ip}" dir=in action=block remoteip={ip}',
+                'netsh advfirewall firewall add rule name="R.O.B.I.N-Block-{ip}" dir=in action=block remoteip={ip}',
             ),
             unblock_command_template=os.getenv(
                 "FIREWALL_UNBLOCK_CMD",
-                'netsh advfirewall firewall delete rule name="SurakshaAI-Block-{ip}"',
+                'netsh advfirewall firewall delete rule name="R.O.B.I.N-Block-{ip}"',
             ),
             scan_command=os.getenv("FIREWALL_SCAN_CMD", "echo run_scan_not_configured"),
         ),
