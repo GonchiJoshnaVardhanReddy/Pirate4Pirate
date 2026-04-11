@@ -276,7 +276,7 @@ Add full license text in a `LICENSE` file before production release.
 
 ## 16. 👥 Contributors
 
-- **Team Lead:** _[Name Placeholder]_
-- **Backend/AI:** _[Name Placeholder]_
-- **Frontend/UI:** _[Name Placeholder]_
-- **Security Research:** _[Name Placeholder]_
+- **Team Lead:** _[Gonchi Joshna Vardhan Reddy]_
+- **member2:** _[Padmaja T]_
+- **member3:** _[Abhishek P]_
+- **member4:** _[Maahi Ramteke]_
